@@ -11,7 +11,7 @@
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-xl font-bold tracking-tight text-white">Malipo Reconcile</h1>
-        <p class="text-xs text-slate-400">Multi-Wallet Ledger, Control Number &amp; Fee-Aware Settlement Console</p>
+        <p class="text-xs text-slate-400">Multi-Wallet Ledger, Control Number & Fee-Aware Settlement Console</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <select id="workspaceSelect" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"></select>
@@ -74,7 +74,7 @@
 
       <form id="webhookForm" class="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold text-white">Webhook &amp; Rail Simulator</h2>
+          <h2 class="text-base font-semibold text-white">Webhook & Rail Simulator</h2>
           <button id="newTxBtn" type="button" class="text-xs text-sky-400 hover:underline">New Tx ID</button>
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -115,6 +115,39 @@
         <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500">Send Simulated Webhook</button>
         <pre id="simResult" class="hidden max-h-40 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-emerald-300"></pre>
       </form>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold text-white">Batch SMS & CSV Ingestion</h2>
+          <p class="text-xs text-slate-400">Paste mobile money / USSD SMS lines or CSV rows (rail,tx_id,gross,fee,ref,status)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="batchFormat" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs">
+            <option value="sms">Raw SMS Lines</option>
+            <option value="csv">CSV Rows</option>
+          </select>
+          <select id="batchRail" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs">
+            <option value="mpesa">Default: M-Pesa</option>
+            <option value="mixx_yas">Default: Mixx by Yas</option>
+            <option value="airtel_money">Default: Airtel Money</option>
+            <option value="control_number">Default: Control Number</option>
+          </select>
+        </div>
+      </div>
+
+      <form id="batchForm" class="space-y-3">
+        <textarea id="batchPayload" rows="4" placeholder="Example SMS:
+MP261215.1022.A12345 Confirmed. You received TZS 150,000 from 255712345678 Ref: INV-1001 Fee TZS 1,500
+Mixx by Yas: Received TZS 75,000 Ref: INV-1002" class="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-slate-100"></textarea>
+        <div class="flex items-center gap-3">
+          <input id="csvFileInput" type="file" accept=".csv,.txt" class="text-xs text-slate-400" />
+          <button type="submit" class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-500">Ingest & Reconcile Batch</button>
+        </div>
+      </form>
+
+      <pre id="batchResult" class="mt-3 hidden max-h-48 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-amber-300"></pre>
     </section>
 
     <section class="rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -311,6 +344,36 @@
       if (json.provider_tx_id && !txInput.value.trim()) {
         txInput.value = json.provider_tx_id;
       }
+      await loadDashboard(wsId);
+    });
+
+    document.getElementById('csvFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      document.getElementById('batchFormat').value = 'csv';
+      document.getElementById('batchPayload').value = await file.text();
+    });
+
+    document.getElementById('batchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const wsId = workspaceSelect.value;
+      const payload = document.getElementById('batchPayload').value.trim();
+      if (!wsId || !payload) return;
+
+      const res = await fetch(`${API_BASE}/ingest/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          workspace_id: wsId,
+          format: document.getElementById('batchFormat').value,
+          default_rail: document.getElementById('batchRail').value,
+          payload,
+        }),
+      });
+      const json = await res.json();
+      const box = document.getElementById('batchResult');
+      box.textContent = JSON.stringify(json, null, 2);
+      box.classList.remove('hidden');
       await loadDashboard(wsId);
     });
 
