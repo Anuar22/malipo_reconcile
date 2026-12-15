@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malipo Reconcile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <header class="border-b border-slate-800 bg-slate-900/80 px-6 py-4">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white">Malipo Reconcile</h1>
+        <p class="text-xs text-slate-400">Multi-Wallet Ledger, Control Number &amp; Fee-Aware Settlement Console</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <select id="workspaceSelect" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"></select>
+        <form id="workspaceForm" class="flex items-center gap-2">
+          <input id="newWorkspaceName" type="text" placeholder="New workspace name..." class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder:text-slate-500" />
+          <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500">+ Workspace</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 p-6">
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <div class="text-xs font-medium uppercase text-slate-400">Gross Collected</div>
+        <div id="kpiGross" class="mt-1 text-2xl font-bold text-white">TZS 0</div>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <div class="text-xs font-medium uppercase text-slate-400">Aggregator / Rail Fees</div>
+        <div id="kpiFees" class="mt-1 text-2xl font-bold text-amber-400">TZS 0</div>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <div class="text-xs font-medium uppercase text-slate-400">Net Settled</div>
+        <div id="kpiNet" class="mt-1 text-2xl font-bold text-emerald-400">TZS 0</div>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <div class="text-xs font-medium uppercase text-slate-400">Open Exceptions</div>
+        <div id="kpiExceptions" class="mt-1 text-2xl font-bold text-rose-400">0</div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <form id="intentForm" class="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <h2 class="text-base font-semibold text-white">Create Payment Intent</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="block text-xs text-slate-400">External Ref / Control No.</label>
+            <input id="externalRef" type="text" value="INV-1001" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Channel Type</label>
+            <select id="channelType" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+              <option value="control_number">Control Number (GePG / ZanMalipo)</option>
+              <option value="ussd_push">USSD Push</option>
+              <option value="sms_import">SMS Listener Import</option>
+              <option value="csv_import">CSV Statement Import</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Expected Amount (TZS)</label>
+            <input id="expectedAmount" type="number" min="1" value="150000" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Customer Phone</label>
+            <input id="customerPhone" type="text" value="255712345678" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Create Intent</button>
+      </form>
+
+      <form id="webhookForm" class="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold text-white">Webhook &amp; Rail Simulator</h2>
+          <button id="newTxBtn" type="button" class="text-xs text-sky-400 hover:underline">New Tx ID</button>
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label class="block text-xs text-slate-400">Payment Rail</label>
+            <select id="rail" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+              <option value="mixx_yas">Mixx by Yas</option>
+              <option value="mpesa">M-Pesa</option>
+              <option value="airtel_money">Airtel Money</option>
+              <option value="control_number">Control Number</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Outcome Status</label>
+            <select id="txStatus" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+              <option value="succeeded">succeeded</option>
+              <option value="failed">failed</option>
+              <option value="expired">expired</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Match External Ref</label>
+            <input id="simExternalRef" type="text" value="INV-1001" placeholder="Leave blank for unmatched" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Gross Amount (TZS)</label>
+            <input id="grossAmount" type="number" min="0" value="150000" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Fee Amount (TZS)</label>
+            <input id="feeAmount" type="number" min="0" value="1500" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400">Provider Tx ID (Idempotency Key)</label>
+            <input id="providerTxId" type="text" placeholder="Auto-generated if empty" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500">Send Simulated Webhook</button>
+        <pre id="simResult" class="hidden max-h-40 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-emerald-300"></pre>
+      </form>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+      <h2 class="mb-3 text-base font-semibold text-white">Payment Intents</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-800 text-xs uppercase text-slate-400">
+            <tr>
+              <th class="py-2 pr-4">External Ref</th>
+              <th class="py-2 pr-4">Channel</th>
+              <th class="py-2 pr-4">Expected</th>
+              <th class="py-2 pr-4">Paid Gross</th>
+              <th class="py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody id="intentsBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <h2 class="mb-3 text-base font-semibold text-white">Ledger Entries (Gross / Fee / Net)</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 uppercase text-slate-400">
+              <tr>
+                <th class="py-2 pr-3">Tx ID / Rail</th>
+                <th class="py-2 pr-3">Gross</th>
+                <th class="py-2 pr-3">Fee</th>
+                <th class="py-2">Net</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <h2 class="mb-3 text-base font-semibold text-white">Reconciliation Exceptions</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 uppercase text-slate-400">
+              <tr>
+                <th class="py-2 pr-3">Type</th>
+                <th class="py-2 pr-3">Expected</th>
+                <th class="py-2 pr-3">Received</th>
+                <th class="py-2">Discrepancy</th>
+              </tr>
+            </thead>
+            <tbody id="exceptionsBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:8000/api/v1';
+    const fmt = (n) => `TZS ${(Number(n ?? 0)).toLocaleString('en-US')}`;
+
+    const workspaceSelect = document.getElementById('workspaceSelect');
+    const simResult = document.getElementById('simResult');
+
+    async function loadWorkspaces() {
+      const res = await fetch(`${API_BASE}/workspaces`);
+      const json = await res.json();
+      const list = json.data ?? [];
+      const current = workspaceSelect.value;
+      workspaceSelect.innerHTML = list.length
+        ? list.map(w => `<option value="${w.id}">${w.name} (${w.currency})</option>`).join('')
+        : '<option value="">No workspace yet</option>';
+      if (current && list.some(w => w.id === current)) {
+        workspaceSelect.value = current;
+      }
+      if (workspaceSelect.value) {
+        await loadDashboard(workspaceSelect.value);
+      }
+    }
+
+    async function loadDashboard(wsId) {
+      const res = await fetch(`${API_BASE}/dashboard?workspace_id=${encodeURIComponent(wsId)}`);
+      const d = await res.json();
+      document.getElementById('kpiGross').textContent = fmt(d.metrics?.gross_collected);
+      document.getElementById('kpiFees').textContent = fmt(d.metrics?.total_fees);
+      document.getElementById('kpiNet').textContent = fmt(d.metrics?.net_settled);
+      document.getElementById('kpiExceptions').textContent = String(d.metrics?.open_exceptions ?? 0);
+
+      const intents = d.intents ?? [];
+      document.getElementById('intentsBody').innerHTML = intents.length
+        ? intents.map(i => `
+            <tr>
+              <td class="py-2.5 pr-4 font-mono text-xs text-white">${i.external_ref}</td>
+              <td class="py-2.5 pr-4 text-slate-300">${i.channel_type}</td>
+              <td class="py-2.5 pr-4">${fmt(i.expected_amount)}</td>
+              <td class="py-2.5 pr-4">${fmt(i.paid_gross_amount)}</td>
+              <td class="py-2.5"><span class="rounded bg-slate-800 px-2 py-0.5 text-xs text-emerald-300">${i.status}</span></td>
+            </tr>`).join('')
+        : '<tr><td colspan="5" class="py-4 text-center text-slate-500">No payment intents created yet.</td></tr>';
+
+      const ledger = d.ledger ?? [];
+      document.getElementById('ledgerBody').innerHTML = ledger.length
+        ? ledger.map(l => `
+            <tr>
+              <td class="py-2 pr-3"><div class="font-mono text-white">${l.provider_tx_id}</div><div class="text-slate-400">${l.rail}</div></td>
+              <td class="py-2 pr-3">${fmt(l.gross_amount)}</td>
+              <td class="py-2 pr-3 text-amber-400">${fmt(l.fee_amount)}</td>
+              <td class="py-2 font-medium text-emerald-400">${fmt(l.net_amount)}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="4" class="py-4 text-center text-slate-500">No ledger entries posted yet.</td></tr>';
+
+      const exs = d.exceptions ?? [];
+      document.getElementById('exceptionsBody').innerHTML = exs.length
+        ? exs.map(e => `
+            <tr>
+              <td class="py-2 pr-3 font-medium text-rose-300">${e.exception_type}</td>
+              <td class="py-2 pr-3">${fmt(e.expected_amount)}</td>
+              <td class="py-2 pr-3">${fmt(e.received_amount)}</td>
+              <td class="py-2 text-amber-300">${fmt(e.discrepancy_amount)}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="4" class="py-4 text-center text-slate-500">No exceptions recorded.</td></tr>';
+    }
+
+    workspaceSelect.addEventListener('change', () => {
+      if (workspaceSelect.value) loadDashboard(workspaceSelect.value);
+    });
+
+    document.getElementById('workspaceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newWorkspaceName').value.trim();
+      if (!name) return;
+      const res = await fetch(`${API_BASE}/workspaces`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name, currency: 'TZS' }),
+      });
+      const json = await res.json();
+      document.getElementById('newWorkspaceName').value = '';
+      await loadWorkspaces();
+      if (json.data?.id) {
+        workspaceSelect.value = json.data.id;
+        await loadDashboard(json.data.id);
+      }
+    });
+
+    document.getElementById('intentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const wsId = workspaceSelect.value;
+      if (!wsId) return;
+      const ref = document.getElementById('externalRef').value.trim();
+      await fetch(`${API_BASE}/payment-intents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          workspace_id: wsId,
+          external_ref: ref,
+          channel_type: document.getElementById('channelType').value,
+          expected_amount: Number(document.getElementById('expectedAmount').value),
+          customer_phone: document.getElementById('customerPhone').value.trim() || null,
+        }),
+      });
+      document.getElementById('simExternalRef').value = ref;
+      await loadDashboard(wsId);
+    });
+
+    document.getElementById('newTxBtn').addEventListener('click', () => {
+      document.getElementById('providerTxId').value = '';
+    });
+
+    document.getElementById('webhookForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const wsId = workspaceSelect.value;
+      if (!wsId) return;
+      const txInput = document.getElementById('providerTxId');
+      const body = {
+        workspace_id: wsId,
+        provider: 'simulator',
+        rail: document.getElementById('rail').value,
+        status: document.getElementById('txStatus').value,
+        gross_amount: Number(document.getElementById('grossAmount').value),
+        fee_amount: Number(document.getElementById('feeAmount').value || 0),
+        external_ref: document.getElementById('simExternalRef').value.trim() || null,
+      };
+      if (txInput.value.trim()) body.provider_tx_id = txInput.value.trim();
+
+      const res = await fetch(`${API_BASE}/simulator/webhooks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      simResult.textContent = JSON.stringify(json, null, 2);
+      simResult.classList.remove('hidden');
+      if (json.provider_tx_id && !txInput.value.trim()) {
+        txInput.value = json.provider_tx_id;
+      }
+      await loadDashboard(wsId);
+    });
+
+    loadWorkspaces();
+  </script>
+</body>
+</html>
